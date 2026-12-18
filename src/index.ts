@@ -449,8 +449,11 @@ function discoverSkillsFromDirs(
     // Get source info for this directory (default to local if not in map)
     const dirSource = sourceMap[skillsDir] || DEFAULT_SKILL_SOURCE;
 
-    // Check if the directory itself contains skills
-    const dirSkills = discoverSkills(skillsDir, dirSource);
+    // Check if the directory itself contains skills. A directory with a
+    // standard skills subdirectory is a project root: read only its top level,
+    // so the rest of the project is not searched for skills.
+    const isProjectRoot = SKILL_SUBDIRS.some((subdir) => fs.existsSync(path.join(skillsDir, subdir)));
+    const dirSkills = discoverSkills(skillsDir, dirSource, isProjectRoot ? 0 : undefined);
 
     // Also check standard subdirectories
     for (const subdir of SKILL_SUBDIRS) {

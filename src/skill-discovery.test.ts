@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import {
   sanitizePrefix,
@@ -281,6 +283,39 @@ describe("discoverSkills", () => {
     const skills = discoverSkills(FIXTURES_DIR);
     const names = skills.map((s) => s.baseName);
     expect(names).not.toContain("category-dir");
+  });
+
+  it("reads one level only when the category depth is 0", () => {
+    const names = discoverSkills(FIXTURES_DIR, undefined, 0).map((s) => s.baseName);
+    expect(names).toContain("minimal");
+    expect(names).not.toContain("nested-skill");
+  });
+
+  it("stops at the category depth", () => {
+    const parent = path.resolve(FIXTURES_DIR, "..");
+    const oneLevel = discoverSkills(parent, undefined, 1).map((s) => s.baseName);
+    expect(oneLevel).toContain("minimal");
+    expect(oneLevel).not.toContain("nested-skill");
+    const twoLevels = discoverSkills(parent, undefined, 2).map((s) => s.baseName);
+    expect(twoLevels).toContain("nested-skill");
+  });
+
+  it("does not treat dot directories or node_modules as categories", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilljack-categories-"));
+    try {
+      for (const [dir, name] of [
+        [".hidden", "hidden-skill"],
+        ["node_modules", "dependency-skill"],
+        ["team", "team-skill"],
+      ]) {
+        const skillDir = path.join(root, dir, name);
+        fs.mkdirSync(skillDir, { recursive: true });
+        fs.writeFileSync(path.join(skillDir, "SKILL.md"), `---\nname: ${name}\ndescription: test\n---\n`);
+      }
+      expect(discoverSkills(root).map((s) => s.baseName)).toEqual(["team-skill"]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("applies source prefix to nested skills the same as top-level skills", () => {

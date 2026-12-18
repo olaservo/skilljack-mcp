@@ -205,14 +205,24 @@ export function buildSkillIndex(skillMap: Map<string, SkillMetadata>): {
   };
 }
 
+/** Category levels discoverSkills descends below the directory it is given. */
+export const MAX_CATEGORY_DEPTH = 3;
+
 /**
  * Discover all skills in a directory.
- * Scans for subdirectories containing SKILL.md files.
+ * Scans for subdirectories containing SKILL.md files. A subdirectory without
+ * one is a category and is scanned too, up to `categoryDepth` levels down.
+ * Dot directories and node_modules are never categories.
  *
  * @param skillsDir - The directory to scan for skills
  * @param source - Optional source info to attach to discovered skills
+ * @param categoryDepth - Category levels to descend. 0 reads one level only.
  */
-export function discoverSkills(skillsDir: string, source?: SkillSource): SkillMetadata[] {
+export function discoverSkills(
+  skillsDir: string,
+  source?: SkillSource,
+  categoryDepth: number = MAX_CATEGORY_DEPTH
+): SkillMetadata[] {
   const skills: SkillMetadata[] = [];
 
   if (!fs.existsSync(skillsDir)) {
@@ -232,7 +242,10 @@ export function discoverSkills(skillsDir: string, source?: SkillSource): SkillMe
       // No SKILL.md — treat as an organisational category directory and recurse.
       // The spec allows <skill-path> to be nested to arbitrary depth, with
       // preceding segments as a server-chosen organisational prefix.
-      skills.push(...discoverSkills(skillDir, source));
+      const isCategory = !entry.name.startsWith(".") && entry.name !== "node_modules";
+      if (categoryDepth > 0 && isCategory) {
+        skills.push(...discoverSkills(skillDir, source, categoryDepth - 1));
+      }
       continue;
     }
 
