@@ -121,6 +121,18 @@ function isRemoteUrl(p: string): boolean {
 }
 
 /**
+ * Resolve a directory entry to an absolute path. Remote URLs pass through
+ * unchanged. A `prefix=` override (see parseLocalDirEntry in index.ts) is kept
+ * in front of the resolved path.
+ */
+function normalizeDirectoryEntry(entry: string): string {
+  if (isRemoteUrl(entry)) return entry;
+  const override = /^([a-z0-9_-]*)=(.+)$/.exec(entry);
+  if (override) return `${override[1]}=${path.resolve(override[2])}`;
+  return path.resolve(entry);
+}
+
+/**
  * Configuration state tracking active directories and their sources.
  */
 export interface ConfigState {
@@ -181,7 +193,7 @@ export function loadConfigFile(): SkillConfig {
     const skillDirectories = Array.isArray(parsed.skillDirectories)
       ? parsed.skillDirectories
           .filter((p: unknown) => typeof p === "string")
-          .map((p: string) => isRemoteUrl(p) ? p : path.resolve(p))
+          .map((p: string) => normalizeDirectoryEntry(p))
       : [];
 
     // Validate and normalize invocation overrides
@@ -244,7 +256,7 @@ export function parseCLIArgs(): string[] {
         .split(PATH_LIST_SEPARATOR)
         .map((p) => p.trim())
         .filter((p) => p.length > 0)
-        .map((p) => isRemoteUrl(p) ? p : path.resolve(p));
+        .map((p) => normalizeDirectoryEntry(p));
       dirs.push(...paths);
     }
   }
@@ -266,7 +278,7 @@ export function parseEnvVar(): string[] {
     .split(PATH_LIST_SEPARATOR)
     .map((p) => p.trim())
     .filter((p) => p.length > 0)
-    .map((p) => isRemoteUrl(p) ? p : path.resolve(p));
+    .map((p) => normalizeDirectoryEntry(p));
 
   return [...new Set(dirs)]; // Deduplicate
 }

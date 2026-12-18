@@ -20,6 +20,15 @@ describe("parseCLIArgs", () => {
     expect(result).toEqual([path.resolve("/absolute/path")]);
   });
 
+  it("keeps a prefix override in front of the resolved path", () => {
+    process.argv = ["node", "script.js", "=/my/skills,myteam=relative/skills", "/plain"];
+    expect(parseCLIArgs()).toEqual([
+      `=${path.resolve("/my/skills")}`,
+      `myteam=${path.resolve("relative/skills")}`,
+      path.resolve("/plain"),
+    ]);
+  });
+
   it("skips flags starting with -", () => {
     process.argv = ["node", "script.js", "--static", "/my/path"];
     const result = parseCLIArgs();

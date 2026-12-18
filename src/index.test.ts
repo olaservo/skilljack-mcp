@@ -57,6 +57,14 @@ describe("classifyPaths", () => {
     expect(result.localDirPrefixes.get(result.localDirs[0])).toBe("myteam");
   });
 
+  it("reads a prefix override from an entry the config module has resolved", () => {
+    const dir = path.resolve("/path/to/skills");
+    const result = classifyPaths([`=${dir}`, `myteam=${path.resolve("/other/skills")}`]);
+    expect(result.localDirs).toEqual([dir, path.resolve("/other/skills")]);
+    expect(result.localDirPrefixes.get(dir)).toBe("");
+    expect(result.localDirPrefixes.get(path.resolve("/other/skills"))).toBe("myteam");
+  });
+
   it("plain local path has no entry in localDirPrefixes (uses basename fallback)", () => {
     const result = classifyPaths(["/path/to/skills"]);
     expect(result.localDirs).toHaveLength(1);
